@@ -23,12 +23,23 @@ function spawnDetached(
   cwd: string | null,
 ): Promise<LaunchResult> {
   return new Promise((resolve) => {
-    const child = spawn(command, args, {
-      cwd: cwd ?? undefined,
-      detached: true,
-      stdio: 'ignore',
-      shell: false,
-    });
+    let child: ReturnType<typeof spawn>;
+    try {
+      // spawn can throw synchronously (e.g. EFTYPE on Windows).
+      child = spawn(command, args, {
+        cwd: cwd ?? undefined,
+        detached: true,
+        stdio: 'ignore',
+        shell: false,
+      });
+    } catch (error) {
+      resolve({
+        ok: false,
+        error: error instanceof Error ? error.message : 'Spawn failed',
+        code: (error as NodeJS.ErrnoException).code,
+      });
+      return;
+    }
     child.once('error', (error) =>
       resolve({
         ok: false,
