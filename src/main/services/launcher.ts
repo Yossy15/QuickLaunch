@@ -6,6 +6,7 @@ import { describeTarget } from './target-info';
 export interface LaunchResult {
   ok: boolean;
   error?: string;
+  code?: string;
 }
 
 const ALLOWED_URI_SCHEMES = new Set(['http:', 'https:', 'mailto:']);
@@ -29,7 +30,11 @@ function spawnDetached(
       shell: false,
     });
     child.once('error', (error) =>
-      resolve({ ok: false, error: error.message }),
+      resolve({
+        ok: false,
+        error: error.message,
+        code: (error as NodeJS.ErrnoException).code,
+      }),
     );
     child.once('spawn', () => {
       child.unref();
@@ -81,6 +86,26 @@ async function resolveWindowsTarget(
   return { command: file, args: target.args, cwd: target.workingDirectory };
 }
 
+// Explorer fallback only for "exists but not directly spawnable" errors;
+// ENOENT etc. mean the file is genuinely missing/broken — report them.
+const EXPLORER_FALLBACK_CODES = new Set(['EFTYPE', 'ENOEXEC', 'EACCES', 'EPERM']);
+
+function explorerFallback(file: string): Promise<LaunchResult> {
+  return spawnDetached('explorer.exe', [file], null);
+}
+
+function launchOrExplore(
+  file: string,
+  args: string[],
+  cwd: string | null,
+): Promise<LaunchResult> {
+  return spawnDetached(file, args, cwd).then((result) =>
+    !result.ok && result.code && EXPLORER_FALLBACK_CODES.has(result.code)
+      ? explorerFallback(file)
+      : result,
+  );
+}
+
 export async function launchShortcut(
   shortcut: Shortcut,
 ): Promise<LaunchResult> {
@@ -92,14 +117,17 @@ export async function launchShortcut(
   switch (target.type) {
     case 'executable':
     case 'command': {
-      if (process.platform === 'win32' && target.type === 'executable') {
-        const resolved = await resolveWindowsTarget(target);
-        if ('ok' in resolved) return resolved;
-        return spawnDetached(
-          resolved.command,
-          resolved.args,
-          resolved.cwd,
-        );
+      if (process.platform === 'win32') {
+        if (target.type === 'executable') {
+          const resolved = await resolveWindowsTarget(target);
+          if ('ok' in resolved) return resolved;
+          return launchOrExplore(
+            resolved.command,
+            resolved.args,
+            resolved.cwd,
+          );
+        }
+        return spawnDetached(target.target, target.args, target.workingDirectory);
       }
       return spawnDetached(target.target, target.args, target.workingDirectory);
     }
