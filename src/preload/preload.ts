@@ -8,6 +8,7 @@ import type {
 import type { AppSettings, Shortcut } from '../shared/settings-schema';
 
 const api = {
+  platform: process.platform,
   hideOverlay: () => ipcRenderer.send(IPC_CHANNELS.overlayHide),
   getState: () =>
     ipcRenderer.invoke(IPC_CHANNELS.appGetState) as Promise<AppSettings>,
