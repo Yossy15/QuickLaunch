@@ -1,10 +1,8 @@
-import { contextBridge } from 'electron';
+import { contextBridge, ipcRenderer } from 'electron';
+import { IPC_CHANNELS } from '../shared/ipc-channels';
 
 const api = {
-  getAppInfo: () => ({
-    name: 'QuickLaunch',
-    version: process.env.npm_package_version ?? '0.0.0',
-  }),
+  hideOverlay: () => ipcRenderer.send(IPC_CHANNELS.overlayHide),
 };
 
 contextBridge.exposeInMainWorld('quickLaunch', api);

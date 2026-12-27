@@ -1,6 +1,7 @@
-import { app, BrowserWindow } from 'electron';
+import { app, BrowserWindow, ipcMain } from 'electron';
 import path from 'node:path';
 import started from 'electron-squirrel-startup';
+import { registerOverlayIpc } from './overlay';
 
 // Handle creating/removing shortcuts on Windows when installing/uninstalling.
 if (started) {
@@ -19,8 +20,8 @@ if (!gotSingleInstanceLock) {
     window.focus();
   });
 
-  const createWindow = () => {
-    const mainWindow = new BrowserWindow({
+  const createSettingsWindow = () => {
+    const settingsWindow = new BrowserWindow({
       width: 800,
       height: 600,
       webPreferences: {
@@ -32,21 +33,22 @@ if (!gotSingleInstanceLock) {
     });
 
     if (MAIN_WINDOW_VITE_DEV_SERVER_URL) {
-      mainWindow.loadURL(MAIN_WINDOW_VITE_DEV_SERVER_URL);
-      mainWindow.webContents.openDevTools();
+      settingsWindow.loadURL(MAIN_WINDOW_VITE_DEV_SERVER_URL);
+      settingsWindow.webContents.openDevTools();
     } else {
-      mainWindow.loadFile(
+      settingsWindow.loadFile(
         path.join(__dirname, `../renderer/${MAIN_WINDOW_VITE_NAME}/index.html`),
       );
     }
   };
 
   app.whenReady().then(() => {
-    createWindow();
+    registerOverlayIpc(ipcMain);
+    createSettingsWindow();
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) {
-        createWindow();
+        createSettingsWindow();
       }
     });
   });
