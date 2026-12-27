@@ -18,9 +18,68 @@ main {
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 1rem;
   width: 100vw;
   height: 100vh;
   background: rgba(30, 30, 30, 0.92);
   border-radius: 12px;
   box-sizing: border-box;
+  padding: 1rem;
+}
+
+.shortcut-grid {
+  display: grid;
+  gap: 0.75rem;
+  width: 100%;
+  flex: 1;
+}
+
+.shortcut-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  background: #2a2a2a;
+  border: 1px solid #3a3a3a;
+  border-radius: 10px;
+  color: #eee;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.shortcut-card:focus-visible {
+  outline: 2px solid #6ea8fe;
+  outline-offset: 2px;
+}
+
+.shortcut-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: #444;
+  font-size: 1.25rem;
+}
+
+.shortcut-name {
+  font-size: 0.85rem;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.empty-state {
+  grid-column: 1 / -1;
+  text-align: center;
+  color: #aaa;
+}
+
+.overlay-footer {
+  font-size: 0.75rem;
+  color: #888;
 }
