@@ -36,7 +36,7 @@ function ShortcutCard({
     >
       <span className="shortcut-icon" aria-hidden="true">
         {iconUrl ? (
-          <img src={iconUrl} alt="" width={20} height={20} />
+          <img src={iconUrl} alt="" width={26} height={26} />
         ) : (
           shortcut.name.charAt(0).toUpperCase()
         )}
@@ -85,6 +85,7 @@ export function Overlay() {
   }, []);
 
   const items = settings ? visibleShortcuts(settings) : [];
+  const columns = settings?.overlay.columns ?? 3;
 
   const launch = async (shortcut: Shortcut) => {
     setError(null);
@@ -113,10 +114,10 @@ export function Overlay() {
           move(-1);
           break;
         case 'ArrowDown':
-          move(1);
+          move(columns);
           break;
         case 'ArrowUp':
-          move(-1);
+          move(-columns);
           break;
         case 'Enter': {
           const selected = items[focusIndex];
@@ -132,7 +133,7 @@ export function Overlay() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [items, focusIndex]);
+  }, [items, focusIndex, columns]);
 
   if (!settings) {
     return (
@@ -144,7 +145,10 @@ export function Overlay() {
 
   return (
     <main className={`overlay theme-${theme}`}>
-      <div className="ov-list">
+      <div
+        className="ov-grid"
+        style={{ gridTemplateColumns: `repeat(${columns}, 1fr)` }}
+      >
         {items.length === 0 ? (
           <p className="empty-state">No shortcuts configured yet.</p>
         ) : (
