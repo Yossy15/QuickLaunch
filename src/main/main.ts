@@ -2,6 +2,7 @@ import { app, BrowserWindow, ipcMain } from 'electron';
 import path from 'node:path';
 import started from 'electron-squirrel-startup';
 import { registerOverlayIpc } from './overlay';
+import { registerHotkey, unregisterHotkey } from './hotkeys';
 import { SettingsService } from './services/settings-service';
 import { IPC_CHANNELS } from '../shared/ipc-channels';
 
@@ -51,6 +52,7 @@ if (!gotSingleInstanceLock) {
       return settings.get();
     });
     registerOverlayIpc(ipcMain);
+    registerHotkey(settings.get().hotkey.toggleOverlay);
     createSettingsWindow();
 
     app.on('activate', () => {
@@ -60,6 +62,10 @@ if (!gotSingleInstanceLock) {
     });
   });
 }
+
+app.on('will-quit', () => {
+  unregisterHotkey();
+});
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {
