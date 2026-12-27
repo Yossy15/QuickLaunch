@@ -17,6 +17,7 @@ const MIGRATIONS: Record<
 export class SettingsService {
   private readonly filePath: string;
   private settings: AppSettings;
+  onChange: (() => void) | null = null;
 
   constructor(userDataDir: string) {
     this.filePath = path.join(userDataDir, 'config.json');
@@ -33,6 +34,7 @@ export class SettingsService {
     fs.writeFileSync(tmpPath, JSON.stringify(parsed, null, 2), 'utf8');
     fs.renameSync(tmpPath, this.filePath);
     this.settings = parsed;
+    this.onChange?.();
   }
 
   private load(): AppSettings {
