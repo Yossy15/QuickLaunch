@@ -1,0 +1,239 @@
+body {
+  margin: 0;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  background: #1e1e1e;
+  color: #eee;
+}
+
+main {
+  padding: 2rem;
+}
+
+.overlay {
+  --ov-bg: rgba(30, 30, 30, 0.92);
+  --ov-card-bg: #2a2a2a;
+  --ov-card-border: #3a3a3a;
+  --ov-text: #eee;
+  --ov-text-dim: #888;
+  --ov-icon-bg: #444;
+  --ov-focus: #6ea8fe;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  width: 100vw;
+  height: 100vh;
+  background: var(--ov-bg);
+  border-radius: 12px;
+  box-sizing: border-box;
+  padding: 1rem;
+  color: var(--ov-text);
+}
+
+.overlay.theme-light {
+  --ov-bg: rgba(255, 255, 255, 0.92);
+  --ov-card-bg: #f0f0f0;
+  --ov-card-border: #d0d0d0;
+  --ov-text: #222;
+  --ov-text-dim: #777;
+  --ov-icon-bg: #ddd;
+  --ov-focus: #3b6fd4;
+}
+
+.shortcut-grid {
+  display: grid;
+  gap: 0.75rem;
+  width: 100%;
+  flex: 1;
+}
+
+.shortcut-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  background: var(--ov-card-bg);
+  border: 1px solid var(--ov-card-border);
+  border-radius: 10px;
+  color: var(--ov-text);
+  cursor: pointer;
+  min-width: 0;
+}
+
+.shortcut-card:focus-visible {
+  outline: 2px solid var(--ov-focus);
+  outline-offset: 2px;
+}
+
+.shortcut-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--ov-icon-bg);
+  font-size: 1.25rem;
+}
+
+.shortcut-icon img {
+  display: block;
+}
+
+.shortcut-name {
+  font-size: 0.85rem;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.empty-state {
+  grid-column: 1 / -1;
+  text-align: center;
+  color: var(--ov-text-dim);
+}
+
+.shortcut-card.focused {
+  border-color: var(--ov-focus);
+  box-shadow: 0 0 0 2px var(--ov-focus);
+}
+
+.overlay-error {
+  color: #ff8080;
+  font-size: 0.85rem;
+  margin: 0;
+}
+
+.overlay-footer {
+  font-size: 0.75rem;
+  color: var(--ov-text-dim);
+}
+
+.settings {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 2rem;
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.shortcut-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  margin-bottom: 1rem;
+  background: #252525;
+  border: 1px solid #3a3a3a;
+  border-radius: 10px;
+}
+
+.shortcut-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.9rem;
+}
+
+.shortcut-form input,
+.shortcut-form textarea {
+  padding: 0.4rem;
+  background: #1e1e1e;
+  border: 1px solid #444;
+  border-radius: 6px;
+  color: #eee;
+  font: inherit;
+}
+
+.target-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.target-row input {
+  flex: 1;
+}
+
+.form-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.form-error {
+  color: #ff8080;
+  margin: 0;
+}
+
+.shortcut-list {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.shortcut-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  background: #252525;
+  border: 1px solid #3a3a3a;
+  border-radius: 8px;
+}
+
+.shortcut-enabled {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 140px;
+}
+
+.shortcut-target {
+  flex: 1;
+  color: var(--ov-text-dim);
+  font-size: 0.85rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shortcut-actions {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.overlay-settings {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0.75rem;
+}
+
+.overlay-settings label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.9rem;
+}
+
+.overlay-settings input[type='number'],
+.overlay-settings select {
+  padding: 0.4rem;
+  background: #1e1e1e;
+  border: 1px solid #444;
+  border-radius: 6px;
+  color: #eee;
+  font: inherit;
+}
