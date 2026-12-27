@@ -73,6 +73,9 @@ export function Overlay() {
 
   useEffect(() => {
     window.quickLaunch.getState().then(setSettings);
+    return window.quickLaunch.onSettingsChanged(() => {
+      void window.quickLaunch.getState().then(setSettings);
+    });
   }, []);
 
   const items = settings ? visibleShortcuts(settings) : [];
@@ -110,9 +113,11 @@ export function Overlay() {
         case 'ArrowUp':
           move(-columns);
           break;
-        case 'Enter':
-          void launch(items[focusIndex]);
+        case 'Enter': {
+          const selected = items[focusIndex];
+          if (selected) void launch(selected);
           break;
+        }
         default:
           if (/^[1-9]$/.test(event.key)) {
             const index = Number(event.key) - 1;

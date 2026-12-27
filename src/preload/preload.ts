@@ -32,6 +32,13 @@ const api = {
     ipcRenderer.invoke(IPC_CHANNELS.shortcutsReorder, { ids }) as Promise<boolean>,
   pickFile: () =>
     ipcRenderer.invoke(IPC_CHANNELS.dialogPickFile, {}) as Promise<string | null>,
+  onSettingsChanged: (callback: () => void) => {
+    const listener = () => callback();
+    ipcRenderer.on(IPC_CHANNELS.settingsChanged, listener);
+    return () => {
+      ipcRenderer.removeListener(IPC_CHANNELS.settingsChanged, listener);
+    };
+  },
   describeTarget: (target: string) =>
     ipcRenderer.invoke(IPC_CHANNELS.targetDescribe, target) as Promise<TargetInfo | null>,
   setHotkey: (accelerator: string) =>

@@ -1,9 +1,15 @@
 import { app, BrowserWindow, ipcMain } from 'electron';
 import path from 'node:path';
 import started from 'electron-squirrel-startup';
+import { IPC_CHANNELS } from '../shared/ipc-channels';
 import { registerAppIpc } from './ipc';
 import { registerHotkey, unregisterHotkey } from './hotkeys';
-import { configureOverlay, registerOverlayIpc, showOverlay } from './overlay';
+import {
+  applyOverlayChrome,
+  configureOverlay,
+  registerOverlayIpc,
+  showOverlay,
+} from './overlay';
 import { SettingsService } from './services/settings-service';
 import { createTray } from './tray';
 
@@ -60,6 +66,14 @@ if (!gotSingleInstanceLock) {
 
   app.whenReady().then(() => {
     const settings = new SettingsService(app.getPath('userData'));
+    settings.onChange = () => {
+      applyOverlayChrome();
+      for (const win of BrowserWindow.getAllWindows()) {
+        if (!win.isDestroyed()) {
+          win.webContents.send(IPC_CHANNELS.settingsChanged);
+        }
+      }
+    };
     configureOverlay(settings);
     registerAppIpc(settings);
     registerOverlayIpc(ipcMain);
