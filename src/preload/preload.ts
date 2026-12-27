@@ -7,6 +7,8 @@ import type {
 } from '../shared/shortcut-payloads';
 import type { AppSettings, Shortcut } from '../shared/settings-schema';
 
+type OverlaySettingsPatch = Partial<AppSettings['overlay']>;
+
 const api = {
   platform: process.platform,
   hideOverlay: () => ipcRenderer.send(IPC_CHANNELS.overlayHide),
@@ -29,6 +31,21 @@ const api = {
     ipcRenderer.invoke(IPC_CHANNELS.shortcutsReorder, { ids }) as Promise<boolean>,
   pickFile: () =>
     ipcRenderer.invoke(IPC_CHANNELS.dialogPickFile, {}) as Promise<string | null>,
+  setHotkey: (accelerator: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.hotkeySet, accelerator) as Promise<{
+      ok: boolean;
+      error?: string;
+    }>,
+  setStartAtLogin: (enabled: boolean) =>
+    ipcRenderer.invoke(IPC_CHANNELS.startupSet, enabled) as Promise<{
+      ok: boolean;
+      error?: string;
+    }>,
+  updateOverlaySettings: (patch: OverlaySettingsPatch) =>
+    ipcRenderer.invoke(IPC_CHANNELS.settingsUpdateOverlay, patch) as Promise<{
+      ok: boolean;
+      error?: string;
+    }>,
 };
 
 contextBridge.exposeInMainWorld('quickLaunch', api);

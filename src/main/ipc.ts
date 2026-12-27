@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { z } from 'zod';
 import { BrowserWindow, dialog, ipcMain } from 'electron';
 import { IPC_CHANNELS } from '../shared/ipc-channels';
 import {
@@ -10,9 +11,11 @@ import {
   updateShortcutPayloadSchema,
 } from '../shared/shortcut-payloads';
 import { nextSortOrder, withSortOrder } from '../shared/shortcut-ops';
-import type { Shortcut } from '../shared/settings-schema';
-import { hideOverlay } from './overlay';
+import { settingsSchema, type Shortcut } from '../shared/settings-schema';
+import { applyOverlayChrome, hideOverlay } from './overlay';
+import { registerHotkey } from './hotkeys';
 import { launchShortcut } from './services/launcher';
+import { applyStartAtLogin } from './services/startup';
 import type { SettingsService } from './services/settings-service';
 
 function isAppSender(event: Electron.IpcMainInvokeEvent): boolean {
@@ -85,6 +88,62 @@ export function registerAppIpc(settings: SettingsService): void {
       hideOverlay();
     }
     return result;
+  });
+
+  ipcMain.handle(IPC_CHANNELS.hotkeySet, (event, payload) => {
+    if (!isAppSender(event)) return { ok: false, error: 'Unauthorized' };
+    const accelerator = z.string().min(1).parse(payload);
+    const current = settings.get();
+    const previous = current.hotkey.toggleOverlay;
+    if (accelerator === previous) return { ok: true };
+
+    if (!registerHotkey(accelerator)) {
+      registerHotkey(previous);
+      return { ok: false, error: 'Hotkey is already in use or invalid' };
+    }
+    try {
+      settings.save({
+        ...settings.get(),
+        hotkey: { toggleOverlay: accelerator },
+      });
+    } catch {
+      registerHotkey(previous);
+      return { ok: false, error: 'Failed to save settings' };
+    }
+    return { ok: true };
+  });
+
+  ipcMain.handle(IPC_CHANNELS.startupSet, (event, payload) => {
+    if (!isAppSender(event)) return { ok: false, error: 'Unauthorized' };
+    const enabled = z.boolean().parse(payload);
+    const result = applyStartAtLogin(enabled);
+    if (result.ok) {
+      try {
+        settings.save({
+          ...settings.get(),
+          general: { ...settings.get().general, startAtLogin: enabled },
+        });
+      } catch {
+        return { ok: false, error: 'Failed to save settings' };
+      }
+    }
+    return result;
+  });
+
+  ipcMain.handle(IPC_CHANNELS.settingsUpdateOverlay, (event, payload) => {
+    if (!isAppSender(event)) return { ok: false, error: 'Unauthorized' };
+    const patch = settingsSchema.shape.overlay.partial().parse(payload);
+    const current = settings.get();
+    try {
+      settings.save({
+        ...current,
+        overlay: { ...current.overlay, ...patch },
+      });
+    } catch {
+      return { ok: false, error: 'Failed to save settings' };
+    }
+    applyOverlayChrome();
+    return { ok: true };
   });
 
   ipcMain.handle(IPC_CHANNELS.dialogPickFile, async (event, payload) => {

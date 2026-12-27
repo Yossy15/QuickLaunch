@@ -7,4 +7,7 @@ export const IPC_CHANNELS = {
   shortcutsDelete: 'shortcuts:delete',
   shortcutsReorder: 'shortcuts:reorder',
   dialogPickFile: 'dialog:pick-file',
+  hotkeySet: 'hotkey:set',
+  startupSet: 'startup:set',
+  settingsUpdateOverlay: 'settings:update-overlay',
 } as const;

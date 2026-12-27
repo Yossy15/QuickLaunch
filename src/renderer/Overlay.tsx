@@ -25,10 +25,33 @@ function ShortcutCard({
   );
 }
 
+function useTheme(theme: AppSettings['overlay']['theme']): string {
+  const [resolved, setResolved] = useState(() =>
+    theme === 'system'
+      ? window.matchMedia('(prefers-color-scheme: dark)').matches
+        ? 'dark'
+        : 'light'
+      : theme,
+  );
+  useEffect(() => {
+    if (theme !== 'system') {
+      setResolved(theme);
+      return;
+    }
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = () => setResolved(media.matches ? 'dark' : 'light');
+    media.addEventListener('change', onChange);
+    onChange();
+    return () => media.removeEventListener('change', onChange);
+  }, [theme]);
+  return resolved;
+}
+
 export function Overlay() {
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [focusIndex, setFocusIndex] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const theme = useTheme(settings?.overlay.theme ?? 'system');
 
   useEffect(() => {
     window.quickLaunch.getState().then(setSettings);
@@ -81,7 +104,6 @@ export function Overlay() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items, focusIndex, columns]);
 
   if (!settings) {
@@ -93,7 +115,7 @@ export function Overlay() {
   }
 
   return (
-    <main className="overlay">
+    <main className={`overlay theme-${theme}`}>
       <div
         className="shortcut-grid"
         style={{ gridTemplateColumns: `repeat(${columns}, 1fr)` }}

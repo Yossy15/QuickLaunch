@@ -111,6 +111,222 @@ function ShortcutForm({
   );
 }
 
+function acceleratorFromEvent(event: KeyboardEvent): string | null {
+  const key = event.key === ' ' ? 'Space' : event.key;
+  if (['Control', 'Alt', 'Shift', 'Meta'].includes(key)) return null;
+  const parts: string[] = [];
+  if (event.ctrlKey) parts.push('Ctrl');
+  if (event.altKey) parts.push('Alt');
+  if (event.shiftKey) parts.push('Shift');
+  if (event.metaKey) parts.push('Super');
+  parts.push(key.length === 1 ? key.toUpperCase() : key);
+  return parts.join('+');
+}
+
+function HotkeySection({
+  current,
+  onChanged,
+}: {
+  current: string;
+  onChanged: () => Promise<void>;
+}) {
+  const [recording, setRecording] = useState(false);
+  const [draft, setDraft] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!recording) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      event.preventDefault();
+      const acc = acceleratorFromEvent(event);
+      if (acc) setDraft(acc);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [recording]);
+
+  const save = async () => {
+    const result = await window.quickLaunch.setHotkey(draft);
+    if (!result.ok) {
+      setError(result.error ?? 'Failed to set hotkey');
+      return;
+    }
+    setError(null);
+    setRecording(false);
+    await onChanged();
+  };
+
+  return (
+    <section>
+      <h2>Hotkey</h2>
+      <p>
+        Toggle overlay:{' '}
+        <strong>{recording ? draft || 'Press keys…' : current}</strong>
+      </p>
+      {error && <p className="form-error">{error}</p>}
+      {recording ? (
+        <div className="form-actions">
+          <button onClick={() => void save()} disabled={!draft}>
+            Save
+          </button>
+          <button
+            onClick={() => {
+              setRecording(false);
+              setDraft('');
+            }}
+          >
+            Cancel
+          </button>
+        </div>
+      ) : (
+        <button onClick={() => setRecording(true)}>Change hotkey</button>
+      )}
+    </section>
+  );
+}
+
+function GeneralSection({
+  settings,
+  onChanged,
+}: {
+  settings: AppSettings;
+  onChanged: () => Promise<void>;
+}) {
+  const [error, setError] = useState<string | null>(null);
+
+  const toggle = async (enabled: boolean) => {
+    const result = await window.quickLaunch.setStartAtLogin(enabled);
+    if (!result.ok) {
+      setError(result.error ?? 'Failed to update startup setting');
+      return;
+    }
+    setError(null);
+    await onChanged();
+  };
+
+  return (
+    <section>
+      <h2>General</h2>
+      <label className="shortcut-enabled">
+        <input
+          type="checkbox"
+          checked={settings.general.startAtLogin}
+          onChange={(e) => void toggle(e.target.checked)}
+        />
+        Start QuickLaunch when I log in
+      </label>
+      {error && <p className="form-error">{error}</p>}
+    </section>
+  );
+}
+
+function OverlaySection({
+  settings,
+  onChanged,
+}: {
+  settings: AppSettings;
+  onChanged: () => Promise<void>;
+}) {
+  const [error, setError] = useState<string | null>(null);
+  const overlay = settings.overlay;
+
+  const update = async (patch: Parameters<
+    typeof window.quickLaunch.updateOverlaySettings
+  >[0]) => {
+    const result = await window.quickLaunch.updateOverlaySettings(patch);
+    if (!result.ok) {
+      setError(result.error ?? 'Failed to save overlay settings');
+      return;
+    }
+    setError(null);
+    await onChanged();
+  };
+
+  return (
+    <section>
+      <h2>Overlay</h2>
+      <div className="overlay-settings">
+        <label>
+          Shortcuts shown
+          <input
+            type="number"
+            min={1}
+            max={24}
+            value={overlay.shortcutLimit}
+            onChange={(e) =>
+              void update({
+                shortcutLimit: Math.min(24, Math.max(1, Number(e.target.value))),
+              })
+            }
+          />
+        </label>
+        <label>
+          Columns
+          <select
+            value={overlay.columns ?? 'auto'}
+            onChange={(e) =>
+              void update({
+                columns: e.target.value === 'auto' ? null : Number(e.target.value),
+              })
+            }
+          >
+            <option value="auto">Auto</option>
+            {[1, 2, 3, 4, 5, 6].map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Opacity: {overlay.opacity}%
+          <input
+            type="range"
+            min={10}
+            max={100}
+            value={overlay.opacity}
+            onChange={(e) => void update({ opacity: Number(e.target.value) })}
+          />
+        </label>
+        <label>
+          Theme
+          <select
+            value={overlay.theme}
+            onChange={(e) =>
+              void update({
+                theme: e.target.value as AppSettings['overlay']['theme'],
+              })
+            }
+          >
+            <option value="system">System</option>
+            <option value="dark">Dark</option>
+            <option value="light">Light</option>
+          </select>
+        </label>
+        <label className="shortcut-enabled">
+          <input
+            type="checkbox"
+            checked={overlay.closeOnOutsideClick}
+            onChange={(e) =>
+              void update({ closeOnOutsideClick: e.target.checked })
+            }
+          />
+          Close when clicking outside
+        </label>
+        <label className="shortcut-enabled">
+          <input
+            type="checkbox"
+            checked={overlay.closeAfterLaunch}
+            onChange={(e) => void update({ closeAfterLaunch: e.target.checked })}
+          />
+          Close after launching an app
+        </label>
+      </div>
+      {error && <p className="form-error">{error}</p>}
+    </section>
+  );
+}
+
 export function Settings() {
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [editing, setEditing] = useState<Shortcut | 'new' | null>(null);
@@ -174,6 +390,9 @@ export function Settings() {
   return (
     <main className="settings">
       <h1>QuickLaunch Settings</h1>
+      <HotkeySection current={settings.hotkey.toggleOverlay} onChanged={refresh} />
+      <GeneralSection settings={settings} onChanged={refresh} />
+      <OverlaySection settings={settings} onChanged={refresh} />
       <section>
         <div className="section-header">
           <h2>Shortcuts</h2>
