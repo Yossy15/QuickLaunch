@@ -1,10 +1,10 @@
 import { app, BrowserWindow, ipcMain } from 'electron';
 import path from 'node:path';
 import started from 'electron-squirrel-startup';
+import { registerAppIpc } from './ipc';
 import { registerOverlayIpc } from './overlay';
 import { registerHotkey, unregisterHotkey } from './hotkeys';
 import { SettingsService } from './services/settings-service';
-import { IPC_CHANNELS } from '../shared/ipc-channels';
 
 // Handle creating/removing shortcuts on Windows when installing/uninstalling.
 if (started) {
@@ -47,10 +47,7 @@ if (!gotSingleInstanceLock) {
 
   app.whenReady().then(() => {
     const settings = new SettingsService(app.getPath('userData'));
-    ipcMain.handle(IPC_CHANNELS.appGetState, (event) => {
-      if (!BrowserWindow.fromWebContents(event.sender)) return null;
-      return settings.get();
-    });
+    registerAppIpc(settings);
     registerOverlayIpc(ipcMain);
     registerHotkey(settings.get().hotkey.toggleOverlay);
     createSettingsWindow();

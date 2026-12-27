@@ -1,11 +1,33 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import { IPC_CHANNELS } from '../shared/ipc-channels';
-import type { AppSettings } from '../shared/settings-schema';
+import type { LaunchResult } from '../main/services/launcher';
+import type {
+  CreateShortcutPayload,
+  UpdateShortcutPayload,
+} from '../shared/shortcut-payloads';
+import type { AppSettings, Shortcut } from '../shared/settings-schema';
 
 const api = {
   hideOverlay: () => ipcRenderer.send(IPC_CHANNELS.overlayHide),
   getState: () =>
     ipcRenderer.invoke(IPC_CHANNELS.appGetState) as Promise<AppSettings>,
+  launchShortcut: (id: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.shortcutLaunch, { id }) as Promise<LaunchResult>,
+  createShortcut: (payload: CreateShortcutPayload) =>
+    ipcRenderer.invoke(
+      IPC_CHANNELS.shortcutsCreate,
+      payload,
+    ) as Promise<Shortcut>,
+  updateShortcut: (id: string, patch: UpdateShortcutPayload['patch']) =>
+    ipcRenderer.invoke(IPC_CHANNELS.shortcutsUpdate, { id, patch }) as Promise<
+      Shortcut | null
+    >,
+  deleteShortcut: (id: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.shortcutsDelete, { id }) as Promise<boolean>,
+  reorderShortcuts: (ids: string[]) =>
+    ipcRenderer.invoke(IPC_CHANNELS.shortcutsReorder, { ids }) as Promise<boolean>,
+  pickFile: () =>
+    ipcRenderer.invoke(IPC_CHANNELS.dialogPickFile, {}) as Promise<string | null>,
 };
 
 contextBridge.exposeInMainWorld('quickLaunch', api);
