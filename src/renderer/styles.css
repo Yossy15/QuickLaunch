@@ -79,6 +79,17 @@ main {
   color: #aaa;
 }
 
+.shortcut-card.focused {
+  border-color: #6ea8fe;
+  box-shadow: 0 0 0 2px #6ea8fe;
+}
+
+.overlay-error {
+  color: #ff8080;
+  font-size: 0.85rem;
+  margin: 0;
+}
+
 .overlay-footer {
   font-size: 0.75rem;
   color: #888;
