@@ -41,6 +41,10 @@ const api = {
       ok: boolean;
       error?: string;
     }>,
+  getShortcutIcon: (id: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.shortcutIcon, { id }) as Promise<
+      string | null
+    >,
   updateOverlaySettings: (patch: OverlaySettingsPatch) =>
     ipcRenderer.invoke(IPC_CHANNELS.settingsUpdateOverlay, patch) as Promise<{
       ok: boolean;

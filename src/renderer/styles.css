@@ -83,6 +83,10 @@ main {
   font-size: 1.25rem;
 }
 
+.shortcut-icon img {
+  display: block;
+}
+
 .shortcut-name {
   font-size: 0.85rem;
   max-width: 100%;

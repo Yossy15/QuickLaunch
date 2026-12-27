@@ -21,6 +21,7 @@ function ShortcutForm({
   initial: Shortcut | null;
   onSave: (payload: {
     name: string;
+    icon: Shortcut['icon'];
     launch: Shortcut['launch'];
   }) => Promise<void>;
   onCancel: () => void;
@@ -30,11 +31,18 @@ function ShortcutForm({
   const [target, setTarget] = useState(existing?.target ?? '');
   const [args, setArgs] = useState(existing?.args.join('\n') ?? '');
   const [cwd, setCwd] = useState(existing?.workingDirectory ?? '');
+  const [iconType, setIconType] = useState(initial?.icon.type ?? 'system');
+  const [iconPath, setIconPath] = useState(initial?.icon.path ?? '');
   const [error, setError] = useState<string | null>(null);
 
   const browse = async () => {
     const picked = await window.quickLaunch.pickFile();
     if (picked) setTarget(picked);
+  };
+
+  const browseIcon = async () => {
+    const picked = await window.quickLaunch.pickFile();
+    if (picked) setIconPath(picked);
   };
 
   const submit = async (event: FormEvent) => {
@@ -55,6 +63,10 @@ function ShortcutForm({
     };
     await onSave({
       name: name.trim(),
+      icon: {
+        type: iconType as 'system' | 'file' | 'none',
+        path: iconType === 'file' ? iconPath || null : null,
+      },
       launch: { [platformKey]: launchTarget },
     });
   };
@@ -100,6 +112,28 @@ function ShortcutForm({
         Working directory (optional)
         <input value={cwd} onChange={(e) => setCwd(e.target.value)} />
       </label>
+      <label>
+        Icon
+        <select
+          value={iconType}
+          onChange={(e) => setIconType(e.target.value)}
+        >
+          <option value="system">From app</option>
+          <option value="file">Custom file</option>
+          <option value="none">None</option>
+        </select>
+      </label>
+      {iconType === 'file' && (
+        <label>
+          Icon file
+          <span className="target-row">
+            <input value={iconPath} onChange={(e) => setIconPath(e.target.value)} />
+            <button type="button" onClick={() => void browseIcon()}>
+              Browse…
+            </button>
+          </span>
+        </label>
+      )}
       {error && <p className="form-error">{error}</p>}
       <div className="form-actions">
         <button type="submit">{initial ? 'Save' : 'Add'}</button>
@@ -369,6 +403,7 @@ export function Settings() {
 
   const save = async (payload: {
     name: string;
+    icon: Shortcut['icon'];
     launch: Shortcut['launch'];
   }) => {
     if (editing === 'new') {
@@ -377,6 +412,7 @@ export function Settings() {
       const current = editing.launch[platformKey];
       await window.quickLaunch.updateShortcut(editing.id, {
         name: payload.name,
+        icon: payload.icon,
         launch: {
           ...editing.launch,
           [platformKey]: payload.launch[platformKey] ?? current,

@@ -16,6 +16,7 @@ import { applyOverlayChrome, hideOverlay } from './overlay';
 import { registerHotkey } from './hotkeys';
 import { launchShortcut } from './services/launcher';
 import { applyStartAtLogin } from './services/startup';
+import { resolveShortcutIcon } from './services/icons';
 import type { SettingsService } from './services/settings-service';
 
 function isAppSender(event: Electron.IpcMainInvokeEvent): boolean {
@@ -144,6 +145,14 @@ export function registerAppIpc(settings: SettingsService): void {
     }
     applyOverlayChrome();
     return { ok: true };
+  });
+
+  ipcMain.handle(IPC_CHANNELS.shortcutIcon, async (event, payload) => {
+    if (!isAppSender(event)) return null;
+    const { id } = z.object({ id: z.string().min(1) }).parse(payload);
+    const shortcut = settings.get().shortcuts.find((s) => s.id === id);
+    if (!shortcut) return null;
+    return resolveShortcutIcon(shortcut);
   });
 
   ipcMain.handle(IPC_CHANNELS.dialogPickFile, async (event, payload) => {

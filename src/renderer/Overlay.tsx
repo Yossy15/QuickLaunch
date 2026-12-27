@@ -11,6 +11,20 @@ function ShortcutCard({
   focused: boolean;
   onLaunch: (shortcut: Shortcut) => void;
 }) {
+  const [iconUrl, setIconUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    window.quickLaunch
+      .getShortcutIcon(shortcut.id)
+      .then((url) => {
+        if (!cancelled) setIconUrl(url);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [shortcut.id]);
+
   return (
     <button
       type="button"
@@ -18,7 +32,11 @@ function ShortcutCard({
       onClick={() => onLaunch(shortcut)}
     >
       <span className="shortcut-icon" aria-hidden="true">
-        {shortcut.name.charAt(0).toUpperCase()}
+        {iconUrl ? (
+          <img src={iconUrl} alt="" width={32} height={32} />
+        ) : (
+          shortcut.name.charAt(0).toUpperCase()
+        )}
       </span>
       <span className="shortcut-name">{shortcut.name}</span>
     </button>
