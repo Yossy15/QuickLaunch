@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import { IPC_CHANNELS } from '../shared/ipc-channels';
 import type { LaunchResult } from '../main/services/launcher';
+import type { TargetInfo } from '../main/services/target-info';
 import type {
   CreateShortcutPayload,
   UpdateShortcutPayload,
@@ -31,6 +32,8 @@ const api = {
     ipcRenderer.invoke(IPC_CHANNELS.shortcutsReorder, { ids }) as Promise<boolean>,
   pickFile: () =>
     ipcRenderer.invoke(IPC_CHANNELS.dialogPickFile, {}) as Promise<string | null>,
+  describeTarget: (target: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.targetDescribe, target) as Promise<TargetInfo | null>,
   setHotkey: (accelerator: string) =>
     ipcRenderer.invoke(IPC_CHANNELS.hotkeySet, accelerator) as Promise<{
       ok: boolean;

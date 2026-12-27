@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import { shell } from 'electron';
 import type { LaunchTarget, Shortcut } from '../../shared/settings-schema';
+import { describeTarget } from './target-info';
 
 export interface LaunchResult {
   ok: boolean;
@@ -37,6 +38,49 @@ function spawnDetached(
   });
 }
 
+// Windows file types that cannot be spawned directly.
+async function resolveWindowsTarget(
+  target: LaunchTarget,
+): Promise<{ command: string; args: string[]; cwd: string | null } | LaunchResult> {
+  const file = target.target;
+  const lower = file.toLowerCase();
+
+  // .url / unresolvable .lnk: let Explorer handle them (opens browser/app).
+  if (lower.endsWith('.url')) {
+    return { command: 'explorer.exe', args: [file], cwd: null };
+  }
+
+  if (lower.endsWith('.lnk')) {
+    const info = await describeTarget(file);
+    if (info.resolvedTarget) {
+      return {
+        command: info.resolvedTarget,
+        args: [...info.resolvedArgs, ...target.args],
+        cwd: info.workingDirectory ?? target.workingDirectory,
+      };
+    }
+    // Fall through: let the OS handle the .lnk via explorer.
+    return { command: 'explorer.exe', args: [file], cwd: null };
+  }
+
+  if (lower.endsWith('.bat') || lower.endsWith('.cmd')) {
+    if (target.args.length === 0) {
+      return { command: 'explorer.exe', args: [file], cwd: null };
+    }
+    // shortcut: cmd /c quoting is fragile for exotic arg shapes; covers normal cases.
+    const argLine = [file, ...target.args]
+      .map((a) => (/\s/.test(a) ? `"${a}"` : a))
+      .join(' ');
+    return {
+      command: process.env.ComSpec ?? 'cmd.exe',
+      args: ['/d', '/s', '/c', argLine],
+      cwd: target.workingDirectory,
+    };
+  }
+
+  return { command: file, args: target.args, cwd: target.workingDirectory };
+}
+
 export async function launchShortcut(
   shortcut: Shortcut,
 ): Promise<LaunchResult> {
@@ -47,8 +91,18 @@ export async function launchShortcut(
 
   switch (target.type) {
     case 'executable':
-    case 'command':
+    case 'command': {
+      if (process.platform === 'win32' && target.type === 'executable') {
+        const resolved = await resolveWindowsTarget(target);
+        if ('ok' in resolved) return resolved;
+        return spawnDetached(
+          resolved.command,
+          resolved.args,
+          resolved.cwd,
+        );
+      }
       return spawnDetached(target.target, target.args, target.workingDirectory);
+    }
     case 'desktop-entry':
       // shortcut: assumes `gio` is on PATH (standard on GNOME/most Ubuntu desktops);
       // upgrade to portal/dbus activation if gio is unavailable.

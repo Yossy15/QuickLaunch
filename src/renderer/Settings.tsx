@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from 'react';
 import type {
   AppSettings,
   LaunchTarget,
@@ -36,6 +42,28 @@ function ShortcutForm({
   );
   const [iconPath, setIconPath] = useState(initial?.icon.path ?? '');
   const [error, setError] = useState<string | null>(null);
+  const fields = useRef({ name, args, cwd });
+  fields.current = { name, args, cwd };
+
+  // Auto-fill name/args/cwd from the real program metadata (debounced).
+  useEffect(() => {
+    const t = target.trim();
+    if (!t) return;
+    const timer = setTimeout(() => {
+      void window.quickLaunch.describeTarget(t).then((info) => {
+        if (!info) return;
+        const f = fields.current;
+        if (info.name && !f.name.trim()) setName(info.name);
+        if (info.resolvedArgs.length && !f.args.trim()) {
+          setArgs(info.resolvedArgs.join('\n'));
+        }
+        if (info.workingDirectory && !f.cwd.trim()) {
+          setCwd(info.workingDirectory);
+        }
+      });
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [target]);
 
   const browse = async () => {
     const picked = await window.quickLaunch.pickFile();
