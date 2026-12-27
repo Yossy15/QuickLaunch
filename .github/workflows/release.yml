@@ -21,6 +21,9 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Install fpm (required by maker-deb)
+        if: matrix.os == 'ubuntu-latest'
+        run: sudo gem install fpm --no-document
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
