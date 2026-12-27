@@ -13,7 +13,11 @@ const config: ForgeConfig = {
     executableName: 'quicklaunch',
   },
   rebuildConfig: {},
-  makers: [new MakerSquirrel({}), new MakerZIP({}, ['darwin']), new MakerDeb({})],
+  makers: [
+    new MakerSquirrel({}),
+    new MakerZIP({}, ['win32', 'darwin']),
+    new MakerDeb({}),
+  ],
   plugins: [
     new VitePlugin({
       build: [
