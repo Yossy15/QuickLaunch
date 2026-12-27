@@ -2,9 +2,10 @@ import { app, BrowserWindow, ipcMain } from 'electron';
 import path from 'node:path';
 import started from 'electron-squirrel-startup';
 import { registerAppIpc } from './ipc';
-import { registerOverlayIpc } from './overlay';
 import { registerHotkey, unregisterHotkey } from './hotkeys';
+import { configureOverlay, registerOverlayIpc, showOverlay } from './overlay';
 import { SettingsService } from './services/settings-service';
+import { createTray } from './tray';
 
 // Handle creating/removing shortcuts on Windows when installing/uninstalling.
 if (started) {
@@ -16,15 +17,16 @@ const gotSingleInstanceLock = app.requestSingleInstanceLock();
 if (!gotSingleInstanceLock) {
   app.quit();
 } else {
-  app.on('second-instance', () => {
-    const [window] = BrowserWindow.getAllWindows();
-    if (!window) return;
-    if (window.isMinimized()) window.restore();
-    window.focus();
-  });
+  let settingsWindow: BrowserWindow | null = null;
 
-  const createSettingsWindow = () => {
-    const settingsWindow = new BrowserWindow({
+  const showSettings = () => {
+    if (settingsWindow && !settingsWindow.isDestroyed()) {
+      if (settingsWindow.isMinimized()) settingsWindow.restore();
+      settingsWindow.show();
+      settingsWindow.focus();
+      return;
+    }
+    settingsWindow = new BrowserWindow({
       width: 800,
       height: 600,
       webPreferences: {
@@ -33,6 +35,9 @@ if (!gotSingleInstanceLock) {
         nodeIntegration: false,
         sandbox: true,
       },
+    });
+    settingsWindow.on('closed', () => {
+      settingsWindow = null;
     });
 
     if (MAIN_WINDOW_VITE_DEV_SERVER_URL) {
@@ -45,27 +50,28 @@ if (!gotSingleInstanceLock) {
     }
   };
 
+  app.on('second-instance', () => {
+    if (settingsWindow && !settingsWindow.isDestroyed()) {
+      showSettings();
+    } else {
+      showOverlay();
+    }
+  });
+
   app.whenReady().then(() => {
     const settings = new SettingsService(app.getPath('userData'));
+    configureOverlay(settings);
     registerAppIpc(settings);
     registerOverlayIpc(ipcMain);
     registerHotkey(settings.get().hotkey.toggleOverlay);
-    createSettingsWindow();
-
-    app.on('activate', () => {
-      if (BrowserWindow.getAllWindows().length === 0) {
-        createSettingsWindow();
-      }
+    createTray({
+      showOverlay,
+      showSettings,
+      quit: () => app.quit(),
     });
   });
 }
 
 app.on('will-quit', () => {
   unregisterHotkey();
-});
-
-app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') {
-    app.quit();
-  }
 });
