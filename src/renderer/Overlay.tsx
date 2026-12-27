@@ -78,6 +78,11 @@ export function Overlay() {
   const theme = useTheme(settings?.overlay.theme ?? 'system');
 
   useEffect(() => {
+    document.body.classList.add('overlay-view');
+    return () => document.body.classList.remove('overlay-view');
+  }, []);
+
+  useEffect(() => {
     window.quickLaunch.getState().then(setSettings);
     return window.quickLaunch.onSettingsChanged(() => {
       void window.quickLaunch.getState().then(setSettings);

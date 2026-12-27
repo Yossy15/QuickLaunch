@@ -25,6 +25,10 @@ body {
   color: var(--ink);
 }
 
+body.overlay-view {
+  background: transparent;
+}
+
 main {
   padding: 1.25rem 1.5rem;
 }
