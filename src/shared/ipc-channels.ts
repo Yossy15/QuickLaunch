@@ -11,4 +11,5 @@ export const IPC_CHANNELS = {
   startupSet: 'startup:set',
   settingsUpdateOverlay: 'settings:update-overlay',
   shortcutIcon: 'shortcut:icon',
+  targetDescribe: 'target:describe',
 } as const;

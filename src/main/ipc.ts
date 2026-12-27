@@ -15,6 +15,7 @@ import { settingsSchema, type Shortcut } from '../shared/settings-schema';
 import { applyOverlayChrome, hideOverlay } from './overlay';
 import { registerHotkey } from './hotkeys';
 import { launchShortcut } from './services/launcher';
+import { describeTarget } from './services/target-info';
 import { applyStartAtLogin } from './services/startup';
 import { resolveShortcutIcon } from './services/icons';
 import type { SettingsService } from './services/settings-service';
@@ -153,6 +154,11 @@ export function registerAppIpc(settings: SettingsService): void {
     const shortcut = settings.get().shortcuts.find((s) => s.id === id);
     if (!shortcut) return null;
     return resolveShortcutIcon(shortcut);
+  });
+
+  ipcMain.handle(IPC_CHANNELS.targetDescribe, (event, payload) => {
+    if (!isAppSender(event)) return null;
+    return describeTarget(z.string().min(1).parse(payload));
   });
 
   ipcMain.handle(IPC_CHANNELS.dialogPickFile, async (event, payload) => {
