@@ -31,7 +31,9 @@ function ShortcutForm({
   const [target, setTarget] = useState(existing?.target ?? '');
   const [args, setArgs] = useState(existing?.args.join('\n') ?? '');
   const [cwd, setCwd] = useState(existing?.workingDirectory ?? '');
-  const [iconType, setIconType] = useState(initial?.icon.type ?? 'system');
+  const [iconType, setIconType] = useState<Shortcut['icon']['type']>(
+    initial?.icon.type ?? 'system',
+  );
   const [iconPath, setIconPath] = useState(initial?.icon.path ?? '');
   const [error, setError] = useState<string | null>(null);
 
@@ -116,7 +118,9 @@ function ShortcutForm({
         Icon
         <select
           value={iconType}
-          onChange={(e) => setIconType(e.target.value)}
+          onChange={(e) =>
+            setIconType(e.target.value as Shortcut['icon']['type'])
+          }
         >
           <option value="system">From app</option>
           <option value="file">Custom file</option>

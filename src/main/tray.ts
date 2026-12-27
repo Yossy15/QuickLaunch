@@ -1,5 +1,8 @@
-import path from 'node:path';
 import { Menu, Tray, nativeImage } from 'electron';
+
+// 32x32 PNG: blue circle on transparent background.
+const TRAY_ICON_DATA_URL =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAY0lEQVR4nO3O2w0AIAxCUUd0JhfXCdTagq9Awvc9KWkvLZdarT8WhkMi8TACEXcjkPFlBCNuRjDjJsRRwI74ECGAAAIIIMAuRDd+BYCNmMaZCHOcgViOIxHuOAIRjnsh0PDXa7j/sStejVoXAAAAAElFTkSuQmCC';
 
 export interface TrayActions {
   showOverlay: () => void;
@@ -8,9 +11,7 @@ export interface TrayActions {
 }
 
 export function createTray(actions: TrayActions): Tray {
-  const iconPath = path.join(__dirname, '../../assets/tray-icon.png');
-  const icon = nativeImage.createFromPath(iconPath);
-  const tray = new Tray(icon.isEmpty() ? nativeImage.createEmpty() : icon);
+  const tray = new Tray(nativeImage.createFromDataURL(TRAY_ICON_DATA_URL));
   tray.setToolTip('QuickLaunch');
   tray.setContextMenu(
     Menu.buildFromTemplate([
