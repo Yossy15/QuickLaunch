@@ -4,10 +4,12 @@ import { visibleShortcuts } from '../shared/shortcuts';
 
 function ShortcutCard({
   shortcut,
+  index,
   focused,
   onLaunch,
 }: {
   shortcut: Shortcut;
+  index: number;
   focused: boolean;
   onLaunch: (shortcut: Shortcut) => void;
 }) {
@@ -29,16 +31,20 @@ function ShortcutCard({
     <button
       type="button"
       className={`shortcut-card${focused ? ' focused' : ''}`}
+      style={{ animationDelay: `${Math.min(index, 12) * 25}ms` }}
       onClick={() => onLaunch(shortcut)}
     >
       <span className="shortcut-icon" aria-hidden="true">
         {iconUrl ? (
-          <img src={iconUrl} alt="" width={32} height={32} />
+          <img src={iconUrl} alt="" width={20} height={20} />
         ) : (
           shortcut.name.charAt(0).toUpperCase()
         )}
       </span>
-      <span className="shortcut-name">{shortcut.name}</span>
+      <span className="shortcut-name">
+        <span className="shortcut-index">{index + 1}</span>
+        <span className="shortcut-label">{shortcut.name}</span>
+      </span>
     </button>
   );
 }
@@ -79,7 +85,6 @@ export function Overlay() {
   }, []);
 
   const items = settings ? visibleShortcuts(settings) : [];
-  const columns = settings?.overlay.columns ?? 3;
 
   const launch = async (shortcut: Shortcut) => {
     setError(null);
@@ -108,10 +113,10 @@ export function Overlay() {
           move(-1);
           break;
         case 'ArrowDown':
-          move(columns);
+          move(1);
           break;
         case 'ArrowUp':
-          move(-columns);
+          move(-1);
           break;
         case 'Enter': {
           const selected = items[focusIndex];
@@ -127,7 +132,7 @@ export function Overlay() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [items, focusIndex, columns]);
+  }, [items, focusIndex]);
 
   if (!settings) {
     return (
@@ -139,10 +144,7 @@ export function Overlay() {
 
   return (
     <main className={`overlay theme-${theme}`}>
-      <div
-        className="shortcut-grid"
-        style={{ gridTemplateColumns: `repeat(${columns}, 1fr)` }}
-      >
+      <div className="ov-list">
         {items.length === 0 ? (
           <p className="empty-state">No shortcuts configured yet.</p>
         ) : (
@@ -150,6 +152,7 @@ export function Overlay() {
             <ShortcutCard
               key={shortcut.id}
               shortcut={shortcut}
+              index={index}
               focused={index === focusIndex}
               onLaunch={(s) => void launch(s)}
             />
